@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DHIVA ADMIN — Firebase Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#040004;
+  --bg2:#080008;
+  --panel:rgba(10,0,10,0.95);
+  --r:#ff0033;
+  --r-dim:rgba(255,0,51,0.08);
+  --r-glow:rgba(255,0,51,0.55);
+  --r-border:rgba(255,0,51,0.22);
+  --r2:#cc0022;
+  --danger:#ff0033;
+  --warn:#ff6600;
+  --ok:#00ff88;
+  --ok-dim:rgba(0,255,136,0.08);
+  --text:#ffe0e0;
+  --muted:#6b2030;
+  --font:'Rajdhani',sans-serif;
+  --mono:'Share Tech Mono',monospace;
+  --display:'Orbitron',sans-serif;
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:#0a0005;}
+::-webkit-scrollbar-thumb{background:var(--r2);}
+
+body{
+  background:var(--bg);
+  font-family:var(--font);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* GRID BG */
+body::before{
+  content:'';position:fixed;inset:0;z-index:-2;
+  background-image:
+    linear-gradient(rgba(255,0,51,0.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,0,51,0.035) 1px,transparent 1px);
+  background-size:44px 44px;
+}
+body::after{
+  content:'';position:fixed;inset:0;z-index:-1;
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 0%,rgba(200,0,40,0.18) 0%,transparent 65%),
+    radial-gradient(ellipse 40% 30% at 0% 100%,rgba(180,0,30,0.1) 0%,transparent 50%),
+    radial-gradient(ellipse 40% 30% at 100% 100%,rgba(180,0,30,0.08) 0%,transparent 50%);
+}
+
+/* ─── SCANLINES ─── */
+.scanlines{pointer-events:none;position:fixed;inset:0;z-index:9998;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.07) 2px,rgba(0,0,0,0.07) 4px);}
+
+/* ─── LOADER ─── */
+#loader{
+  position:fixed;inset:0;background:rgba(4,0,4,0.96);z-index:9999;
+  display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;
+}
+.ld-hex{width:56px;height:56px;position:relative;}
+.ld-hex::before,.ld-hex::after{
+  content:'';position:absolute;inset:0;border-radius:50%;border:2px solid transparent;
+}
+.ld-hex::before{border-top-color:var(--r);animation:spin .7s linear infinite;}
+.ld-hex::after{border-bottom-color:rgba(255,0,51,0.25);animation:spin 1.3s linear infinite reverse;inset:7px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#loader-txt{font-size:.68rem;color:var(--muted);letter-spacing:.3em;text-transform:uppercase;font-family:var(--mono);}
+
+/* ─── TOAST ─── */
+#toast{
+  position:fixed;top:-56px;left:50%;transform:translateX(-50%);
+  background:#0a0005;border:1px solid var(--r);color:var(--r);
+  padding:8px 24px;font-size:.78rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;
+  pointer-events:none;transition:top .35s cubic-bezier(.34,1.4,.64,1);z-index:8000;white-space:nowrap;
+  font-family:var(--mono);clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  box-shadow:0 0 20px var(--r-glow);
+}
+#toast.show{top:14px;}
+
+/* ═══════════════════════════════════════
+   LOGIN
+═══════════════════════════════════════ */
+#login-screen{
+  position:fixed;inset:0;z-index:7000;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  background:var(--bg);
+}
+.login-wrap{width:100%;max-width:400px;}
+
+/* BIG LOGO */
+.login-logo-area{text-align:center;margin-bottom:32px;}
+.logo-hex{
+  width:76px;height:76px;
+  background:var(--r-dim);
+  border:1px solid var(--r-border);
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:2rem;color:var(--r);
+  clip-path:polygon(50% 0%,95% 25%,95% 75%,50% 100%,5% 75%,5% 25%);
+  animation:pulse-hex 2.5s ease-in-out infinite;
+  margin-bottom:16px;
+}
+@keyframes pulse-hex{
+  0%,100%{box-shadow:0 0 0 0 rgba(255,0,51,0);}
+  50%{box-shadow:0 0 30px 8px rgba(255,0,51,0.18);}
+}
+.login-brand{font-family:var(--display);font-size:1.4rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;}
+.login-brand .r{color:var(--r);}
+.login-version{font-family:var(--mono);font-size:.62rem;color:var(--muted);margin-top:4px;letter-spacing:.18em;}
+
+/* LOGIN CARD */
+.login-card{
+  background:rgba(6,0,6,0.97);
+  border:1px solid var(--r-border);
+  border-top:2px solid var(--r);
+  padding:28px 24px;
+  position:relative;
+  overflow:hidden;
+  animation:cardIn .5s cubic-bezier(.34,1.1,.64,1);
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+.login-card::before{
+  content:'';position:absolute;top:0;left:-100%;width:60%;height:2px;
+  background:linear-gradient(90deg,transparent,var(--r),transparent);
+  animation:scan-line 3s ease-in-out infinite;
+}
+@keyframes scan-line{to{left:200%;}}
+
+.lc-corner{position:absolute;bottom:0;right:0;width:40px;height:40px;border-bottom:1px solid var(--r-border);border-right:1px solid var(--r-border);}
+
+.lc-section{font-size:.6rem;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;font-family:var(--mono);margin-bottom:16px;}
+
+.l-inp-grp{margin-bottom:14px;}
+.l-inp-grp label{display:block;font-size:.68rem;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:6px;font-weight:700;}
+.l-inp{
+  width:100%;padding:12px 16px;
+  background:rgba(0,0,0,0.7);
+  border:1px solid rgba(255,0,51,0.18);
+  border-left:2px solid var(--r);
+  color:var(--text);font-family:var(--mono);font-size:.85rem;
+  outline:none;transition:.25s;
+}
+.l-inp::placeholder{color:var(--muted);}
+.l-inp:focus{border-color:var(--r);background:rgba(255,0,30,0.05);box-shadow:0 0 18px rgba(255,0,51,0.08);}
+
+.err-msg{font-size:.72rem;color:var(--r);font-family:var(--mono);margin-bottom:12px;min-height:18px;letter-spacing:.05em;}
+
+.l-btn{
+  width:100%;padding:13px;
+  background:var(--r);border:none;color:#fff;
+  font-family:var(--display);font-weight:700;font-size:.8rem;
+  letter-spacing:.2em;text-transform:uppercase;cursor:pointer;transition:.2s;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  position:relative;overflow:hidden;
+}
+.l-btn::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.18),transparent);
+  transform:translateX(-100%);transition:.5s;
+}
+.l-btn:hover::after{transform:translateX(100%);}
+.l-btn:hover{box-shadow:0 0 30px var(--r-glow);background:var(--r);}
+.l-btn:active{transform:scale(.97);}
+
+/* Firebase URL notice */
+.firebase-notice{
+  margin-top:14px;
+  padding:10px 12px;
+  background:rgba(255,0,51,0.04);
+  border:1px solid rgba(255,0,51,0.12);
+  border-left:2px solid rgba(255,0,51,0.4);
+  font-family:var(--mono);font-size:.62rem;color:var(--muted);
+  display:flex;align-items:center;gap:8px;
+}
+.firebase-notice i{color:var(--r);font-size:.7rem;}
+
+/* ═══════════════════════════════════════
+   APP
+═══════════════════════════════════════ */
+#app-screen{display:none;flex-direction:column;height:100vh;}
+
+/* HEADER */
+header{
+  height:54px;flex-shrink:0;
+  background:rgba(4,0,4,0.98);
+  backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--r-border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 14px;position:relative;z-index:100;
+}
+header::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--r),transparent);opacity:.6;
+}
+.h-brand{display:flex;align-items:center;gap:10px;}
+.h-logo{
+  width:36px;height:36px;
+  background:var(--r-dim);border:1px solid var(--r-border);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--r);font-size:.95rem;
+  clip-path:polygon(6px 0%,100% 0%,100% calc(100% - 6px),calc(100% - 6px) 100%,0% 100%,0% 6px);
+}
+.h-title{font-family:var(--display);font-size:.9rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;}
+.h-title .r{color:var(--r);}
+.h-sub{font-size:.55rem;color:var(--muted);font-family:var(--mono);letter-spacing:.04em;margin-top:2px;}
+.h-status{
+  display:flex;align-items:center;gap:6px;
+  font-size:.6rem;color:var(--muted);font-family:var(--mono);letter-spacing:.05em;
+}
+.status-dot{width:7px;height:7px;background:var(--ok);border-radius:50%;box-shadow:0 0 8px var(--ok);animation:blink-dot 2s ease-in-out infinite;}
+@keyframes blink-dot{0%,100%{opacity:1;}50%{opacity:.3;}}
+.h-actions{display:flex;gap:6px;align-items:center;}
+.h-btn{
+  width:34px;height:34px;
+  background:rgba(255,0,51,0.06);border:1px solid var(--r-border);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--muted);cursor:pointer;transition:.2s;font-size:.82rem;
+}
+.h-btn:hover{background:var(--r-dim);color:var(--r);border-color:var(--r);box-shadow:0 0 12px var(--r-glow);}
+
+/* LAYOUT */
+.app-main{display:flex;flex:1;overflow:hidden;}
+
+/* SIDEBAR */
+.sidebar{
+  width:200px;flex-shrink:0;display:none;flex-direction:column;
+  background:rgba(4,0,4,0.98);border-right:1px solid var(--r-border);
+  padding:14px 10px;gap:2px;
+}
+@media(min-width:800px){.sidebar{display:flex;}.navbar{display:none!important;}}
+.sb-lbl{
+  font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--muted);padding:12px 10px 6px;font-weight:700;font-family:var(--mono);
+}
+.side-btn{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  cursor:pointer;color:var(--muted);transition:.2s;
+  font-size:.85rem;font-weight:700;letter-spacing:.06em;
+  border-left:2px solid transparent;text-transform:uppercase;
+}
+.side-btn:hover{color:var(--text);background:var(--r-dim);border-left-color:var(--r);}
+.side-btn.active{color:var(--r);background:var(--r-dim);border-left-color:var(--r);}
+.side-logout{color:#ff4466;}
+.side-logout:hover{background:rgba(255,0,51,0.1);border-left-color:var(--r);color:var(--r);}
+
+/* CONTENT */
+.tab-wrapper{flex:1;overflow-y:auto;padding:14px;}
+.tab-wrapper::-webkit-scrollbar{width:3px;}
+.tab-wrapper::-webkit-scrollbar-thumb{background:var(--r2);}
+.tab-content{display:none;max-width:740px;margin:0 auto;padding-bottom:86px;}
+.tab-content.active{display:block;animation:tabIn .2s ease;}
+@keyframes tabIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+/* PANEL */
+.panel{background:rgba(6,0,6,0.92);border:1px solid var(--r-border);margin-bottom:12px;overflow:hidden;}
+.panel-head{
+  background:linear-gradient(90deg,rgba(255,0,40,0.14),transparent);
+  border-bottom:1px solid var(--r-border);
+  padding:10px 16px;
+  font-size:.72rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--r);display:flex;align-items:center;gap:8px;font-family:var(--mono);
+}
+.panel-body{padding:16px;}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.stat{
+  background:rgba(6,0,6,0.95);border:1px solid var(--r-border);
+  padding:14px 10px;text-align:center;position:relative;overflow:hidden;
+}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.stat.s0::before{background:var(--r);}
+.stat.s1::before{background:var(--ok);}
+.stat.s2::before{background:var(--warn);}
+.stat-v{font-size:1.7rem;font-weight:700;line-height:1;font-family:var(--display);}
+.stat-l{font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:5px;font-family:var(--mono);}
+
+/* SEARCH */
+.srch-wrap{position:relative;margin-bottom:8px;}
+.srch-wrap i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.78rem;}
+.srch{
+  width:100%;padding:10px 14px 10px 34px;
+  background:rgba(0,0,0,0.6);border:1px solid var(--r-border);border-left:2px solid var(--r);
+  color:var(--text);font-family:var(--mono);font-size:.85rem;outline:none;transition:.2s;
+}
+.srch::placeholder{color:var(--muted);}
+.srch:focus{border-color:var(--r);background:rgba(255,0,30,0.04);}
+
+/* FILTER CHIPS */
+.filter-row{display:flex;gap:5px;margin-bottom:12px;overflow-x:auto;}
+.filter-row::-webkit-scrollbar{display:none;}
+.chip{
+  padding:5px 14px;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  background:transparent;border:1px solid var(--muted);color:var(--muted);
+  cursor:pointer;transition:.2s;white-space:nowrap;font-family:var(--font);
+  clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%);
+}
+.chip:hover{border-color:var(--r);color:var(--r);}
+.chip.active{background:var(--r);border-color:var(--r);color:#fff;}
+
+/* USER ITEM */
+.user-item{
+  background:rgba(6,0,6,0.85);border:1px solid rgba(120,0,30,0.2);
+  border-left:2px solid transparent;padding:12px 14px;margin-bottom:5px;
+  display:flex;align-items:center;gap:12px;transition:.25s;cursor:pointer;
+}
+.user-item:hover{border-left-color:var(--r);border-color:var(--r-border);background:rgba(30,0,10,0.5);}
+.u-av{
+  width:40px;height:40px;flex-shrink:0;
+  background:var(--r-dim);border:1px solid var(--r-border);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:.82rem;font-weight:700;color:var(--r);
+  clip-path:polygon(8px 0%,100% 0%,100% calc(100% - 8px),calc(100% - 8px) 100%,0% 100%,0% 8px);
+}
+.u-av.exp{color:var(--warn);background:rgba(255,102,0,0.08);border-color:rgba(255,102,0,0.2);}
+.u-info{flex:1;min-width:0;}
+.u-name{
+  font-size:.9rem;font-weight:700;letter-spacing:.05em;
+  display:flex;align-items:center;gap:7px;text-transform:uppercase;
+}
+.u-meta{font-size:.68rem;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-family:var(--mono);}
+.dot{width:6px;height:6px;flex-shrink:0;border-radius:50%;}
+.dot.ok{background:var(--ok);box-shadow:0 0 6px var(--ok);}
+.dot.bad{background:var(--r);box-shadow:0 0 4px var(--r);}
+.badge{
+  display:inline-flex;align-items:center;gap:3px;
+  padding:2px 7px;font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  clip-path:polygon(4px 0%,100% 0%,calc(100% - 4px) 100%,0% 100%);
+}
+.b-ok{background:rgba(0,255,136,0.1);color:var(--ok);}
+.b-warn{background:rgba(255,102,0,0.1);color:var(--warn);}
+.b-bad{background:rgba(255,0,51,0.1);color:var(--r);}
+.u-acts{display:flex;gap:4px;flex-shrink:0;}
+.ibtn{width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.78rem;transition:.2s;border:1px solid transparent;background:transparent;}
+.ibtn.e{color:#5599ff;}
+.ibtn.e:hover{background:rgba(50,100,255,0.1);border-color:rgba(50,100,255,0.2);}
+.ibtn.d{color:var(--r);}
+.ibtn.d:hover{background:rgba(255,0,51,0.1);border-color:rgba(255,0,51,0.25);}
+
+/* INPUTS */
+.ig{margin-bottom:12px;}
+.ig label{display:block;font-size:.65rem;color:var(--muted);margin-bottom:5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-family:var(--mono);}
+.inp{
+  width:100%;padding:10px 14px;
+  background:rgba(0,0,0,0.6);border:1px solid var(--r-border);border-left:2px solid var(--r);
+  color:var(--text);font-family:var(--mono);font-size:.82rem;outline:none;transition:.2s;resize:vertical;
+}
+.inp::placeholder{color:var(--muted);}
+.inp:focus{border-color:var(--r);background:rgba(255,0,30,0.04);}
+select.inp option{background:#0a0005;}
+
+/* SHORTCUT BUTTONS */
+.sc-row{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap;}
+.btn-sc{
+  flex:1;padding:6px 4px;font-size:.68rem;min-width:56px;
+  background:transparent;border:1px solid rgba(255,0,51,0.2);color:var(--muted);
+  cursor:pointer;transition:.2s;font-family:var(--font);font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase;
+  clip-path:polygon(4px 0%,100% 0%,calc(100% - 4px) 100%,0% 100%);
+}
+.btn-sc:hover{background:var(--r);border-color:var(--r);color:#fff;}
+
+/* GEN BTN */
+.gen-btn{
+  width:100%;padding:10px;margin-bottom:12px;
+  background:transparent;border:1px dashed rgba(255,0,51,0.3);
+  color:var(--r);cursor:pointer;transition:.2s;
+  font-family:var(--font);font-weight:700;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.gen-btn:hover{background:var(--r-dim);border-style:solid;box-shadow:0 0 16px rgba(255,0,51,0.1);}
+
+/* NAVBAR */
+.navbar{
+  position:fixed;bottom:0;left:0;right:0;z-index:200;height:58px;
+  background:rgba(4,0,4,0.98);backdrop-filter:blur(24px);
+  border-top:1px solid var(--r-border);
+  display:flex;align-items:center;justify-content:space-around;
+}
+.navbar::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--r),transparent);
+}
+.nav-i{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:var(--muted);transition:.2s;padding:8px 14px;}
+.nav-i i{font-size:1rem;}
+.nav-i span{font-size:.56rem;letter-spacing:.1em;font-weight:700;text-transform:uppercase;}
+.nav-i.active{color:var(--r);}
+.nav-i.logout-nav{color:#ff4466;}
+
+/* FAB */
+.fab{
+  position:fixed;bottom:72px;right:14px;z-index:300;
+  width:48px;height:48px;background:var(--r);border:none;
+  color:#fff;font-size:1.1rem;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:.2s;
+  clip-path:polygon(8px 0%,100% 0%,100% calc(100% - 8px),calc(100% - 8px) 100%,0% 100%,0% 8px);
+  box-shadow:0 0 24px var(--r-glow);
+}
+.fab:hover{box-shadow:0 0 44px var(--r-glow);transform:scale(1.07);}
+.fab:active{transform:scale(.92);}
+
+/* MODAL */
+.modal{
+  position:fixed;inset:0;z-index:5000;
+  display:none;align-items:flex-end;justify-content:center;
+  background:rgba(0,0,0,0.88);backdrop-filter:blur(12px);
+}
+@media(min-width:600px){.modal{align-items:center;}}
+.modal-box{
+  background:#060006;border:1px solid var(--r-border);border-top:2px solid var(--r);
+  width:100%;max-width:460px;padding:22px;max-height:92vh;overflow-y:auto;
+  animation:sheetUp .3s cubic-bezier(.34,1.1,.64,1);
+}
+@media(min-width:600px){.modal-box{animation:popIn .3s cubic-bezier(.34,1.1,.64,1);}}
+@keyframes sheetUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+@keyframes popIn{from{opacity:0;transform:scale(.95);}to{opacity:1;transform:scale(1);}}
+.modal-box::-webkit-scrollbar{width:3px;}
+.modal-box::-webkit-scrollbar-thumb{background:var(--r2);}
+.m-title{margin-bottom:16px;border-bottom:1px solid var(--r-border);padding-bottom:11px;font-size:.72rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--r);display:flex;align-items:center;gap:8px;font-family:var(--mono);}
+
+/* BUTTONS */
+.btn-row{display:flex;gap:7px;justify-content:flex-end;margin-top:16px;}
+.btn{
+  padding:9px 18px;border:none;cursor:pointer;
+  font-family:var(--display);font-weight:700;font-size:.72rem;
+  letter-spacing:.12em;text-transform:uppercase;transition:.2s;
+  clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%);
+}
+.btn-save{background:var(--r);color:#fff;}
+.btn-save:hover{box-shadow:0 0 22px var(--r-glow);}
+.btn-cancel{background:rgba(255,255,255,0.05);color:var(--muted);border:1px solid rgba(255,255,255,0.1);}
+.btn-cancel:hover{color:var(--text);border-color:rgba(255,255,255,0.2);}
+.btn-danger{background:rgba(255,0,51,0.12);color:var(--r);border:1px solid rgba(255,0,51,0.28);}
+.btn-danger:hover{background:rgba(255,0,51,0.22);}
+
+/* SERVER MODAL */
+.sv-item{
+  padding:11px 13px;background:rgba(0,0,0,0.5);margin-bottom:5px;
+  border:1px solid transparent;display:flex;align-items:center;gap:10px;transition:.2s;
+  border-left:2px solid transparent;
+}
+.sv-item:hover{border-color:var(--r-border);border-left-color:var(--r);}
+.sv-item.active-sv{border-left-color:var(--ok);background:rgba(0,255,136,0.03);}
+.sv-name{font-family:var(--mono);font-size:.72rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.btn-xs{
+  padding:4px 9px;font-size:.65rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  cursor:pointer;transition:.2s;border:none;font-family:var(--font);
+  clip-path:polygon(4px 0%,100% 0%,calc(100% - 4px) 100%,0% 100%);
+}
+.btn-xs-r{background:var(--r);color:#fff;}
+.curr-box{
+  background:rgba(0,255,136,0.03);border:1px solid rgba(0,255,136,0.15);
+  border-left:2px solid var(--ok);padding:11px 13px;margin-bottom:12px;
+}
+.curr-lbl{font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;font-family:var(--mono);}
+.curr-url{font-family:var(--mono);font-size:.72rem;color:var(--ok);word-break:break-all;}
+.div-line{border-top:1px solid var(--r-border);margin:12px 0;}
+.div-lbl{font-size:.62rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:9px;font-weight:700;font-family:var(--mono);}
+.empty{text-align:center;padding:36px 20px;color:var(--muted);}
+.empty i{display:block;font-size:2rem;margin-bottom:10px;opacity:.15;}
+.empty span{font-size:.75rem;letter-spacing:.08em;font-family:var(--mono);}
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<div id="loader"><div class="ld-hex"></div><span id="loader-txt">CONNECTING</span></div>
+<div id="toast">OK</div>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="login-screen">
+  <div class="login-wrap">
+    <div class="login-logo-area">
+      <div class="logo-hex"><i class="fas fa-bolt"></i></div>
+      <div class="login-brand">ADITYA<span class="r">DUBEY</span></div>
+      <div class="login-version">// FIREBASE MANAGER v2.0 — DHIVA ADMIN OFC</div>
+    </div>
+    <div class="login-card">
+      <div class="lc-corner"></div>
+      <div class="lc-section">&gt; ADMIN AUTHENTICATION REQUIRED</div>
+      <div class="l-inp-grp">
+        <label>Username</label>
+        <input type="text" id="login_user" class="l-inp" placeholder="Enter admin username" autocomplete="off">
+      </div>
+      <div class="l-inp-grp">
+        <label>Password</label>
+        <input type="password" id="login_pass" class="l-inp" placeholder="••••••••" autocomplete="off">
+      </div>
+      <div class="err-msg" id="login-err"></div>
+      <button class="l-btn" onclick="doLogin()">
+        <i class="fas fa-shield-halved"></i> &nbsp; AUTHENTICATE
+      </button>
+      <div class="firebase-notice">
+        <i class="fas fa-database"></i>
+        <span>Firebase URL pre-configured &nbsp;— &nbsp;contact admin to change</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="app-screen">
+  <header>
+    <div class="h-brand">
+      <div class="h-logo"><i class="fas fa-bolt"></i></div>
+      <div>
+        <div class="h-title">DHIVA <span class="r">PANEL</span> ADMIN</div>
+        <div class="h-sub" id="header-url">FIREBASE MANAGER</div>
+      </div>
+    </div>
+    <div class="h-actions">
+      <div class="h-status"><div class="status-dot"></div>LIVE</div>
+      <div class="h-btn" title="Refresh" onclick="fetchData()"><i class="fas fa-arrows-rotate"></i></div>
+      <div class="h-btn" title="Servers" onclick="openServerMenu()"><i class="fas fa-server"></i></div>
+    </div>
+  </header>
+
+  <div class="app-main">
+    <!-- SIDEBAR (desktop) -->
+    <div class="sidebar">
+      <div class="sb-lbl">// NAVIGATION</div>
+      <div class="side-btn active" onclick="nav('users')"><i class="fas fa-users fa-fw"></i> Users</div>
+      <div class="side-btn" onclick="nav('config')"><i class="fas fa-sliders fa-fw"></i> Config</div>
+      <div class="side-btn" onclick="nav('banned')"><i class="fas fa-ban fa-fw"></i> Banned</div>
+      <div class="sb-lbl">// SYSTEM</div>
+      <div class="side-btn" onclick="openServerMenu()"><i class="fas fa-server fa-fw"></i> Firebase</div>
+      <div class="side-btn side-logout" onclick="logout()"><i class="fas fa-right-from-bracket fa-fw"></i> Logout</div>
+    </div>
+
+    <div class="tab-wrapper">
+
+      <!-- USERS TAB -->
+      <div id="tab-users" class="tab-content active">
+        <div class="stats-row" id="stats-row"></div>
+        <div class="srch-wrap"><i class="fas fa-search"></i><input type="text" id="search" class="srch" placeholder="Search users..." oninput="renderUsers()"></div>
+        <div class="filter-row">
+          <button class="chip active" id="f_all" onclick="setFilter('all')">All</button>
+          <button class="chip" id="f_valid" onclick="setFilter('valid')">Valid</button>
+          <button class="chip" id="f_no-hwid" onclick="setFilter('no-hwid')">No HWID</button>
+          <button class="chip" id="f_expired" onclick="setFilter('expired')">Expired</button>
+        </div>
+        <div id="userList"></div>
+      </div>
+
+      <!-- CONFIG TAB -->
+      <div id="tab-config" class="tab-content">
+        <div class="panel">
+          <div class="panel-head"><i class="fas fa-sliders"></i> &nbsp;App Settings</div>
+          <div class="panel-body">
+            <div class="ig"><label>Admin URL</label><input type="text" id="c_admin" class="inp"></div>
+            <div class="ig"><label>Maintenance Mode</label>
+              <select id="c_maint" class="inp">
+                <option value="true">ON — Maintenance</option>
+                <option value="false">OFF — Live</option>
+              </select>
+            </div>
+            <div class="ig"><label>Maintenance Message</label><textarea id="c_msg" class="inp" rows="3" placeholder="Server under maintenance..."></textarea></div>
+            <div class="btn-row"><button class="btn btn-save" onclick="saveConfig()"><i class="fas fa-save"></i> Save</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BANNED TAB -->
+      <div id="tab-banned" class="tab-content">
+        <div class="panel">
+          <div class="panel-head"><i class="fas fa-ban"></i> &nbsp;Banned Devices</div>
+          <div class="panel-body">
+            <div class="ig"><label>Device IDs — one per line</label><textarea id="banned_list" class="inp" rows="12" placeholder="Hardware ID here..."></textarea></div>
+            <div class="btn-row"><button class="btn btn-save" onclick="saveBanned()"><i class="fas fa-save"></i> Save</button></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV (mobile) -->
+  <nav class="navbar">
+    <div class="nav-i active" onclick="nav('users')"><i class="fas fa-users"></i><span>Users</span></div>
+    <div class="nav-i" onclick="nav('config')"><i class="fas fa-sliders"></i><span>Config</span></div>
+    <div class="nav-i" onclick="nav('banned')"><i class="fas fa-ban"></i><span>Banned</span></div>
+    <div class="nav-i" onclick="openServerMenu()"><i class="fas fa-server"></i><span>Server</span></div>
+    <div class="nav-i logout-nav" onclick="logout()"><i class="fas fa-right-from-bracket"></i><span>Logout</span></div>
+  </nav>
+  <button class="fab" id="fabBtn" onclick="openUserModal()"><i class="fas fa-plus"></i></button>
+</div>
+
+<!-- ═══ USER MODAL ═══ -->
+<div id="userModal" class="modal">
+  <div class="modal-box">
+    <div class="m-title" id="modalTitle"><i class="fas fa-user-plus"></i> &nbsp;Add User</div>
+    <div class="ig"><label>Username</label><input type="text" id="u_name" class="inp" placeholder="Enter username"></div>
+    <div class="ig"><label>Password</label><input type="text" id="u_pass" class="inp" placeholder="Enter password"></div>
+    <button class="gen-btn" onclick="genCreds()"><i class="fas fa-wand-magic-sparkles"></i> Generate Random</button>
+    <div class="ig">
+      <label>Expiry (DD/MM/YYYY)</label>
+      <input type="text" id="u_exp" class="inp" placeholder="30/12/2025">
+      <div class="sc-row">
+        <button type="button" class="btn-sc" onclick="setExpiryShortcut(-3)">Expired</button>
+        <button type="button" class="btn-sc" onclick="setExpiryShortcut(0)">1 Day</button>
+        <button type="button" class="btn-sc" onclick="setExpiryShortcut(14)">15 Days</button>
+        <button type="button" class="btn-sc" onclick="setExpiryShortcut(29)">30 Days</button>
+      </div>
+    </div>
+    <div class="ig"><label>Max Devices</label><input type="number" id="u_devs" class="inp" value="1" min="1"></div>
+    <div class="ig"><label>HWIDs (comma / newline)</label><textarea id="u_hwid" class="inp" rows="2" placeholder="Device ID to bind..."></textarea></div>
+    <div class="btn-row">
+      <button class="btn btn-cancel" onclick="closeM('userModal')">Cancel</button>
+      <button class="btn btn-save" onclick="saveUser()"><i class="fas fa-save"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SERVER MODAL ═══ -->
+<div id="serverModal" class="modal">
+  <div class="modal-box">
+    <div class="m-title"><i class="fas fa-server"></i> &nbsp;Server Manager</div>
+    <div class="curr-box">
+      <div class="curr-lbl">// Currently Connected</div>
+      <div class="curr-url" id="modal-curr-url">None</div>
+    </div>
+    <div class="div-lbl">Saved Servers</div>
+    <div id="saved-list" style="max-height:160px;overflow-y:auto;margin-bottom:12px;"></div>
+    <div class="div-line"></div>
+    <div class="div-lbl">Add New Server</div>
+    <div class="ig"><input type="text" id="new_conn_url" class="inp" placeholder="https://project.firebaseio.com"></div>
+    <button class="l-btn" style="padding:11px;font-size:.78rem;" onclick="addAndConnect()">
+      <i class="fas fa-plug"></i> &nbsp; Connect New Server
+    </button>
+    <div class="btn-row" style="margin-top:16px;">
+      <button class="btn btn-cancel" onclick="closeM('serverModal')">Close</button>
+      <button class="btn btn-danger" onclick="logout()"><i class="fas fa-right-from-bracket"></i> Logout</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════
+   ⚠️  CONFIGURE HERE
+══════════════════════════════════════ */
+const ADMIN_USERS = {
+  "DHIVA":  "4929",       // username: password
+  "DHIVA": "dhiva@2024",  // add more rows as needed
+};
+
+// Default Firebase URL (hardcoded — change this)
+const DEFAULT_FIREBASE_URL = "https://dhivacracker-default-rtdb.firebaseio.com";
+
+/* ════════════════════════════════════ */
+let HISTORY=[], ACTIVE=null, EDIT_USER=null, CURRENT_FILTER='all';
+let DATA={users:{},config:{},banned_devices:{}};
+let LOGGED_IN = false;
+
+function initApp(){
+  // Check session
+  const sess = sessionStorage.getItem("dp_auth");
+  if(sess === "1"){
+    LOGGED_IN = true;
+    document.getElementById('login-screen').style.display='none';
+    loadHistory();
+  }
+}
+
+/* ─── AUTH ─── */
+function doLogin(){
+  const u = document.getElementById('login_user').value.trim();
+  const p = document.getElementById('login_pass').value;
+  const err = document.getElementById('login-err');
+  err.innerText='';
+  if(!u||!p){err.innerText='> All fields required.';return;}
+  if(ADMIN_USERS[u] && ADMIN_USERS[u]===p){
+    LOGGED_IN=true;
+    sessionStorage.setItem("dp_auth","1");
+    document.getElementById('login-screen').style.display='none';
+    loadHistory();
+  } else {
+    err.innerText='> Invalid credentials. Access denied.';
+    document.getElementById('login_pass').value='';
+  }
+}
+// Enter key on login
+document.addEventListener('keydown',function(e){
+  if(e.key==='Enter' && document.getElementById('login-screen').style.display!=='none') doLogin();
+});
+
+function logout(){
+  sessionStorage.removeItem("dp_auth");
+  LOGGED_IN=false; ACTIVE=null;
+  document.getElementById('app-screen').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('login_user').value='';
+  document.getElementById('login_pass').value='';
+  document.getElementById('login-err').innerText='';
+  closeM('serverModal');
+}
+
+/* ─── HISTORY / CONNECT ─── */
+function loadHistory(){
+  const h=localStorage.getItem("dp_hist");
+  if(h) HISTORY=JSON.parse(h);
+  // Auto-connect to last active or default
+  const last=localStorage.getItem("dp_active_idx");
+  if(last!==null && HISTORY[parseInt(last)]){
+    connect(parseInt(last));
+  } else {
+    // Auto-connect to default URL
+    handleConnect(DEFAULT_FIREBASE_URL);
+  }
+}
+
+function setFilter(f){
+  CURRENT_FILTER=f;
+  document.querySelectorAll('.filter-row .chip').forEach(b=>b.classList.remove('active'));
+  const el=document.getElementById('f_'+f);if(el)el.classList.add('active');
+  renderUsers();
+}
+function genCreds(){
+  const c=Math.floor(100000+Math.random()*900000);
+  document.getElementById('u_name').value=c;
+  document.getElementById('u_pass').value=c;
+}
+function setExpiryShortcut(d){
+  const dt=new Date();dt.setDate(dt.getDate()+d+1);
+  document.getElementById('u_exp').value=`${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()}`;
+}
+
+function addAndConnect(){
+  handleConnect(document.getElementById('new_conn_url').value.trim());
+  closeM('serverModal');
+}
+
+async function handleConnect(url){
+  if(!url) return showToast("URL Required!");
+  if(url.endsWith('/')) url=url.slice(0,-1);
+  if(!url.startsWith('http')) url='https://'+url;
+  showLoader("Connecting...");
+  try{
+    const r=await fetch(`${url}/.json`);
+    if(!r.ok) throw new Error();
+    let idx=HISTORY.findIndex(x=>x.url===url);
+    if(idx===-1){HISTORY.push({url});idx=HISTORY.length-1;}
+    localStorage.setItem("dp_hist",JSON.stringify(HISTORY));
+    connect(idx);
+  } catch(e){
+    alert("Connection Failed!\nCheck URL or Firebase Rules.");
+    hideLoader();
+  }
+}
+
+async function connect(idx){
+  ACTIVE=HISTORY[idx];
+  showLoader("Loading...");
+  try{
+    const r=await fetch(`${ACTIVE.url}/.json`);
+    DATA=(await r.json())||{};
+    if(!DATA.users) DATA.users={};
+    if(!DATA.config) DATA.config={};
+    if(!DATA.banned_devices) DATA.banned_devices={};
+    localStorage.setItem("dp_active_idx",idx);
+    document.getElementById('header-url').innerText=ACTIVE.url.replace('https://','');
+    document.getElementById('app-screen').style.display='flex';
+    renderAll();
+    showToast("CONNECTED");
+  } catch(e){
+    logout();
+    alert("Firebase Error — Check URL & Rules");
+  } finally {
+    hideLoader();
+  }
+}
+
+function fetchData(){
+  const idx=localStorage.getItem("dp_active_idx");
+  if(idx!==null) connect(parseInt(idx));
+}
+
+/* ─── SERVER MENU ─── */
+function openServerMenu(){
+  const list=document.getElementById('saved-list');list.innerHTML='';
+  document.getElementById('modal-curr-url').innerText=ACTIVE?ACTIVE.url:'None';
+  document.getElementById('new_conn_url').value='';
+  if(HISTORY.length===0){
+    list.innerHTML='<div class="empty"><i class="fas fa-server"></i><span>No saved servers</span></div>';
+  }
+  HISTORY.forEach((h,i)=>{
+    const isActive=ACTIVE&&ACTIVE.url===h.url;
+    list.innerHTML+=`<div class="sv-item ${isActive?'active-sv':''}">
+      <span class="sv-name">${h.url.replace('https://','')}</span>
+      <div style="display:flex;gap:7px;align-items:center;flex-shrink:0;">
+        ${isActive
+          ?'<span style="color:var(--ok);font-size:.62rem;font-weight:700;letter-spacing:.1em;font-family:var(--mono);">ACTIVE</span>'
+          :`<button class="btn-xs btn-xs-r" onclick="event.stopPropagation();connect(${i})">Connect</button>
+            <span onclick="event.stopPropagation();removeHist(${i})" style="color:var(--r);cursor:pointer;padding:4px;font-size:.8rem;"><i class="fas fa-trash"></i></span>`
+        }
+      </div>
+    </div>`;
+  });
+  document.getElementById('serverModal').style.display='flex';
+}
+
+function removeHist(i){
+  if(confirm("Remove server?")){
+    HISTORY.splice(i,1);
+    localStorage.setItem("dp_hist",JSON.stringify(HISTORY));
+    openServerMenu();
+  }
+}
+
+/* ─── SAVE ─── */
+async function saveData(){
+  if(!ACTIVE) return;
+  showLoader("Saving...");
+  try{
+    await fetch(`${ACTIVE.url}/.json`,{
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(DATA)
+    });
+  } catch(e){
+    alert("Save failed.");
+  } finally {
+    hideLoader();
+  }
+}
+
+/* ─── RENDER ─── */
+function renderAll(){
+  const c=DATA.config||{};
+  document.getElementById('c_admin').value=c.admin_url||'';
+  document.getElementById('c_maint').value=(c.maintenance===true).toString();
+  document.getElementById('c_msg').value=c.maintenance_msg||'';
+  document.getElementById('banned_list').value=Object.keys(DATA.banned_devices||{}).join('\n');
+  renderStats();renderUsers();
+}
+
+function renderStats(){
+  const us=Object.values(DATA.users);
+  const total=us.length;
+  const active=us.filter(u=>!checkExp(u.expiry)&&u.hwids&&Object.keys(u.hwids).some(k=>k!=='place_holder')).length;
+  const expired=us.filter(u=>checkExp(u.expiry)).length;
+  document.getElementById('stats-row').innerHTML=`
+    <div class="stat s0"><div class="stat-v" style="color:var(--r)">${total}</div><div class="stat-l">Total</div></div>
+    <div class="stat s1"><div class="stat-v" style="color:var(--ok)">${active}</div><div class="stat-l">Active</div></div>
+    <div class="stat s2"><div class="stat-v" style="color:var(--warn)">${expired}</div><div class="stat-l">Expired</div></div>`;
+}
+
+function renderUsers(){
+  const list=document.getElementById('userList');list.innerHTML='';
+  const q=document.getElementById('search').value.toLowerCase();
+  const keys=Object.keys(DATA.users).reverse();
+  if(keys.length===0){
+    list.innerHTML='<div class="empty"><i class="fas fa-users"></i><span>No users yet. Add one!</span></div>';
+    return;
+  }
+  let count=0;
+  keys.forEach(u=>{
+    const usr=DATA.users[u];
+    const exp=checkExp(usr.expiry);
+    const hasHwid=usr.hwids&&Object.keys(usr.hwids).some(k=>k!=='place_holder');
+    if(!u.toLowerCase().includes(q)) return;
+    if(CURRENT_FILTER==='expired'&&!exp) return;
+    if(CURRENT_FILTER==='no-hwid'&&(hasHwid||exp)) return;
+    if(CURRENT_FILTER==='valid'&&(exp||!hasHwid)) return;
+    count++;
+    const init=u.substring(0,2).toUpperCase();
+    const hb=hasHwid
+      ?'<span class="badge b-ok"><i class="fas fa-link"></i> Bound</span>'
+      :'<span class="badge b-warn"><i class="fas fa-unlink"></i> No HWID</span>';
+    const eb=exp?'<span class="badge b-bad">Expired</span>':'';
+    list.innerHTML+=`
+      <div class="user-item" onclick="editUser('${u}')">
+        <div class="u-av ${exp?'exp':''}">${init}</div>
+        <div class="u-info">
+          <div class="u-name"><span class="dot ${exp?'bad':'ok'}"></span>${u}</div>
+          <div class="u-meta">
+            <span>${usr.expiry||'Lifetime'}</span><span>·</span>
+            <span>${usr.max_devices}dev</span>${hb}${eb}
+          </div>
+        </div>
+        <div class="u-acts" onclick="event.stopPropagation()">
+          <div class="ibtn e" onclick="editUser('${u}')"><i class="fas fa-pen"></i></div>
+          <div class="ibtn d" onclick="delUser('${u}')"><i class="fas fa-trash"></i></div>
+        </div>
+      </div>`;
+  });
+  if(count===0) list.innerHTML='<div class="empty"><i class="fas fa-filter"></i><span>No matching users</span></div>';
+}
+
+function checkExp(d){
+  if(!d) return false;
+  const p=d.split('/');if(p.length!==3) return false;
+  return new Date()>new Date(p[2],p[1]-1,p[0]);
+}
+
+/* ─── ACTIONS ─── */
+function saveConfig(){
+  DATA.config={
+    admin_url:document.getElementById('c_admin').value,
+    maintenance:document.getElementById('c_maint').value==='true',
+    maintenance_msg:document.getElementById('c_msg').value
+  };
+  saveData();showToast("Config Saved");
+}
+
+function saveBanned(){
+  const l=document.getElementById('banned_list').value.split('\n');
+  DATA.banned_devices={};
+  l.forEach(x=>{if(x.trim()) DATA.banned_devices[x.trim()]=true;});
+  saveData();showToast("Blacklist Saved");
+}
+
+function saveUser(){
+  const n=document.getElementById('u_name').value.trim();
+  if(!n) return showToast("Username required!");
+  if(EDIT_USER&&EDIT_USER!==n) delete DATA.users[EDIT_USER];
+  const raw=document.getElementById('u_hwid').value;
+  const h={};let bound=0;
+  if(raw.trim()){
+    raw.split(/[,|\n]+/).forEach(x=>{if(x.trim()){h[x.trim()]=true;bound++;}});
+  } else h['place_holder']=true;
+  DATA.users[n]={
+    password:document.getElementById('u_pass').value,
+    expiry:document.getElementById('u_exp').value,
+    max_devices:parseInt(document.getElementById('u_devs').value)||1,
+    hwids:h
+  };
+  closeM('userModal');renderAll();saveData();
+  showToast(bound>0?`Saved + ${bound} Device(s)`:"User Saved");
+}
+
+function delUser(n){
+  if(confirm(`Delete "${n}"?`)){
+    delete DATA.users[n];renderAll();saveData();showToast("Deleted");
+  }
+}
+
+function openUserModal(){
+  EDIT_USER=null;
+  document.getElementById('modalTitle').innerHTML='<i class="fas fa-user-plus"></i> &nbsp;Add User';
+  ['u_name','u_pass','u_exp','u_hwid'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('u_name').disabled=false;
+  document.getElementById('u_devs').value='1';
+  document.getElementById('userModal').style.display='flex';
+}
+
+function editUser(n){
+  EDIT_USER=n;const u=DATA.users[n];
+  document.getElementById('modalTitle').innerHTML='<i class="fas fa-pen"></i> &nbsp;Edit: '+n;
+  document.getElementById('u_name').value=n;
+  document.getElementById('u_name').disabled=true;
+  document.getElementById('u_pass').value=u.password;
+  document.getElementById('u_exp').value=u.expiry;
+  document.getElementById('u_devs').value=u.max_devices;
+  const h=u.hwids?Object.keys(u.hwids).filter(k=>k!=='place_holder'):[];
+  document.getElementById('u_hwid').value=h.join(',');
+  document.getElementById('userModal').style.display='flex';
+}
+
+/* ─── NAV ─── */
+function nav(t){
+  document.querySelectorAll('.tab-content').forEach(e=>e.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.querySelectorAll('.nav-i:not(.logout-nav),.side-btn:not(.side-logout)').forEach(e=>e.classList.remove('active'));
+  const nb=document.querySelector(`.nav-i[onclick="nav('${t}')"]`);
+  const sb=document.querySelector(`.side-btn[onclick="nav('${t}')"]`);
+  if(nb) nb.classList.add('active');
+  if(sb) sb.classList.add('active');
+  const fab=document.getElementById('fabBtn');
+  if(fab) fab.style.display=t==='users'?'flex':'none';
+}
+
+/* ─── MODAL ─── */
+function closeM(id){document.getElementById(id).style.display='none';}
+document.querySelectorAll('.modal').forEach(m=>{
+  m.addEventListener('click',function(e){if(e.target===this) closeM(this.id);});
+});
+
+/* ─── LOADER / TOAST ─── */
+function showLoader(txt){
+  document.getElementById('loader-txt').innerText=(txt||'Loading...').toUpperCase();
+  document.getElementById('loader').style.display='flex';
+}
+function hideLoader(){document.getElementById('loader').style.display='none';}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.innerText=msg.toUpperCase();t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ─── INIT ─── */
+window.onload=initApp;
+</script>
+</body>
+</html>
